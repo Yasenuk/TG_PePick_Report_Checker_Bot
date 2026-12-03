@@ -14,7 +14,7 @@ const N_CFG: Record<string, { name: string }> = products;
 
 // ─────────────────────────── типи ───────────────────────────
 
-type Cell = string | number | boolean | null;
+type Cell = string | number | boolean | null | undefined;
 type Bucket = 'iron' | 'sets' | 'moodDuck';
 
 interface Line {
@@ -42,10 +42,10 @@ function toNumber(v: Cell): number | null {
 }
 
 /** "Chaser F/P 10ml (тільки набором)\nРозпродаж !!!" → "Chaser F/P 10ml" - так само, як ключі в products-n.ts */
-const groupKey = (raw: Cell): string => clean(String(raw ?? '').split('\n')[0].replace(/\(.*?\)/g, ''));
+const groupKey = (raw: Cell): string => clean((String(raw ?? '').split('\n')[0] ?? '').replace(/\(.*?\)/g, ''));
 
-const rowsOf = (ws: XLSX.WorkSheet): Cell[][] =>
-  XLSX.utils.sheet_to_json<Cell[]>(ws, { header: 1, raw: true, defval: null, blankrows: true });
+const rowsOf = (ws: XLSX.WorkSheet | undefined): Cell[][] =>
+  !ws ? [] : XLSX.utils.sheet_to_json<Cell[]>(ws, { header: 1, raw: true, defval: null, blankrows: true });
 
 /** Курс з шапки заліза ("Курс USD" … 46.5) - на випадок, якщо формули гривневої ціни не пораховані. */
 function findRate(rows: Cell[][], upTo: number): number | null {
@@ -75,7 +75,7 @@ function parse(src: string | Buffer) {
 
     const hIdx = rows.findIndex((r) => clean(r?.[0] ?? null) === 'Номенклатура');
     if (hIdx < 0) continue;
-    const header = rows[hIdx].map(clean);
+    const header = (rows[hIdx] ?? []).map(clean);
 
     const firstPriceCol = header.findIndex((h) => /^ціна/i.test(h));
     const sumCol = header.findIndex((h) => /^сума/i.test(h));

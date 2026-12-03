@@ -6,15 +6,18 @@
   "author": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx watch bot.ts"
+    "dev": "tsx watch bot.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/bot.js"
   },
   "dependencies": {
+    "dotenv": "^17.4.2",
     "telegraf": "^4.16.3",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/node": "^26.4.0",
-    "dotenv": "^17.4.2",
-    "tsx": "^4.23.13"
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2"
   }
 }

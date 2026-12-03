@@ -20,7 +20,7 @@ interface InvoiceLine {
   sum: number | null;
 }
 
-type Cell = string | number | boolean | null;
+type Cell = string | number | boolean | null | undefined;
 type Row = Cell[];
 
 // ─────────────────────────── утиліти ───────────────────────────
@@ -52,11 +52,11 @@ function median(xs: number[]): number {
   if (!xs.length) return 0;
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-const rowsOf = (ws: XLSX.WorkSheet): Row[] =>
-  XLSX.utils.sheet_to_json<Row>(ws, { header: 1, raw: true, defval: null, blankrows: true });
+const rowsOf = (ws: XLSX.WorkSheet | undefined): Row[] =>
+  !ws ? [] : XLSX.utils.sheet_to_json<Row>(ws, { header: 1, raw: true, defval: null, blankrows: true });
 
 const openWb = (src: string | Buffer) =>
   typeof src === 'string' ? XLSX.readFile(src) : XLSX.read(src, { type: 'buffer' });
@@ -67,7 +67,7 @@ export function detectKind(src: string | Buffer): FileKind | null {
   const wb = openWb(src);
   if (wb.SheetNames.some((n) => /кошик/i.test(n))) return 'order';
 
-  const hasInvoiceHeader = rowsOf(wb.Sheets[wb.SheetNames[0]]).some(
+  const hasInvoiceHeader = rowsOf(wb.Sheets[wb.SheetNames[0] ?? '']).some(
     (r) =>
       (r ?? []).some((c) => String(c ?? '').trim() === '№') &&
       (r ?? []).some((c) => /кіл|кол-?во|количе/i.test(String(c ?? ''))),
@@ -93,7 +93,7 @@ export function parseOrder(file: string | Buffer): OrderLine[] {
     const hIdx = rows.findIndex((r) => String(r?.[0] ?? '').trim() === 'Номенклатура');
     if (hIdx < 0) continue;
 
-    const header = rows[hIdx].map((c) => String(c ?? '').trim());
+    const header = (rows[hIdx] ?? []).map((c) => String(c ?? '').trim());
 
     // перша колонка "Ціна*" - межа для пошуку кількостей
     const firstPriceCol = header.findIndex((h) => /^ціна/i.test(h));
@@ -136,7 +136,7 @@ export function parseOrder(file: string | Buffer): OrderLine[] {
 
 export function parseInvoice(file: string | Buffer): { lines: InvoiceLine[]; total: number | null } {
   const wb = openWb(file);
-  const rows = rowsOf(wb.Sheets[wb.SheetNames[0]]);
+  const rows = rowsOf(wb.Sheets[wb.SheetNames[0] ?? '']);
 
   const hIdx = rows.findIndex(
     (r) =>
@@ -145,7 +145,7 @@ export function parseInvoice(file: string | Buffer): { lines: InvoiceLine[]; tot
   );
   if (hIdx < 0) throw new Error('Не знайшов шапку таблиці в накладній (очікую рядок з "№" та "Кіл-ть")');
 
-  const head = rows[hIdx].map((c) => String(c ?? '').trim());
+  const head = (rows[hIdx] ?? []).map((c) => String(c ?? '').trim());
   const col = (re: RegExp) => head.findIndex((c) => re.test(c));
   const numCol = head.indexOf('№');
   const nameCol = col(/товар|номенклатур|найменув/i);
@@ -162,7 +162,7 @@ export function parseInvoice(file: string | Buffer): { lines: InvoiceLine[]; tot
 
     if (/разом|итого|всього/i.test(joined)) {
       const nums = row.map(toNumber).filter((n): n is number => n !== null);
-      if (nums.length && total === null) total = nums[nums.length - 1];
+      if (nums.length && total === null) total = nums[nums.length - 1] ?? null;
       continue;
     }
 
@@ -184,7 +184,7 @@ function orderTokens(l: OrderLine): string[] {
   // з назви набору беремо тільки бренд: обʼєм набору (30ml) ≠ обʼєм ароматизатора (12мл)
   const brand = isComponent
     ? []
-    : tokenize(l.group.split(/[\n(]/)[0]).filter((t) => !VOLUME_TOKEN.test(t) && t !== 'ml');
+    : tokenize(l.group.split(/[\n(]/)[0] ?? '').filter((t) => !VOLUME_TOKEN.test(t) && t !== 'ml');
   return uniq([...brand, ...tokenize(l.name)]);
 }
 
@@ -247,7 +247,7 @@ export function compare(order: OrderLine[], invoice: InvoiceLine[]) {
   const priced = [...buckets.entries()]
     .filter(([, b]) => b.orderLines.length > 0 && b.invLines.some((l) => l.price !== null))
     .map(([name, b]) => {
-      const listPrice = b.orderLines[0].price;
+      const listPrice = b.orderLines[0]!.price; // filter вище гарантує, що рядок є
       const actual = b.invLines.find((l) => l.price !== null)!.price!;
       const prices = uniq(b.invLines.map((l) => l.price));
       return { name, listPrice, actual, discount: 1 - actual / listPrice, mixed: prices.length > 1 };
@@ -306,7 +306,7 @@ export function report(orderFile: string | Buffer, invoiceFile: string | Buffer)
   if (r.extra.length) {
     problems += r.extra.length;
     result += `❌ Є в накладній, НЕМА в замовленні: ${r.extra.length} рядків\n`;
-    for (const [name, b] of r.extra) result += `   рядок ${b.invLines[0].row}  ${name}  ×${b.invQty}\n`;
+    for (const [name, b] of r.extra) result += `   рядок ${b.invLines[0]?.row}  ${name}  ×${b.invQty}\n`;
     console.log();
   }
 
@@ -334,14 +334,15 @@ export function report(orderFile: string | Buffer, invoiceFile: string | Buffer)
     byPrice.set(k, [...(byPrice.get(k) ?? []), p]);
   }
   const groups = [...byPrice.values()].sort(
-    (a, b) => Math.abs(b[0].discount - r.med) - Math.abs(a[0].discount - r.med),
+    (a, b) => Math.abs(b[0]!.discount - r.med) - Math.abs(a[0]!.discount - r.med),
   );
   for (const g of groups) {
     const p = g[0];
+    if (!p) continue;
     const odd = p.discount < 0 || Math.abs(p.discount - r.med) > 0.1;
     const flag = p.discount < 0 ? '🔴 ДОРОЖЧЕ ПРАЙСУ' : odd ? '🔴 вибивається   ' : '                 ';
     const mixed = g.some((x) => x.mixed) ? '  ⚠️ різні ціни на одну позицію в накладній' : '';
-    const names = g.length === 1 ? g[0].name : `${g[0].name} + ще ${g.length - 1}`;
+    const names = g.length === 1 ? p.name : `${p.name} + ще ${g.length - 1}`;
     const discount:number = Number((p.discount * 100).toFixed(1).padStart(6));
     result += (discount !== 0
       ? `   ${flag}${discount}%  ${money(p.listPrice)} → ${money(p.actual)}  (${g.length} поз.)  ${names}${mixed}\n`
