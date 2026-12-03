@@ -1,0 +1,20 @@
+{
+  "name": "tg_pepick_report_checker_bot",
+  "version": "1.0.0",
+  "description": "",
+  "license": "ISC",
+  "author": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsx watch bot.ts"
+  },
+  "dependencies": {
+    "telegraf": "^4.16.3",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.0",
+    "dotenv": "^17.4.2",
+    "tsx": "^4.23.13"
+  }
+}
