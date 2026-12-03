@@ -944,35 +944,35 @@ export const iron = {
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Black': {
-		name: 'VOOPOO Argus G4 mini Black -',
+		name: 'VOOPOO Argus G4 mini Black',
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Blue': {
-		name: 'VOOPOO Argus G4 mini Blue -',
+		name: 'VOOPOO Argus G4 mini Blue',
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Cyan': {
-		name: 'VOOPOO Argus G4 mini Cyan -',
+		name: 'VOOPOO Argus G4 mini Cyan',
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Green': {
-		name: 'VOOPOO Argus G4 mini Green -',
+		name: 'VOOPOO Argus G4 mini Green',
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Orange': {
-		name: 'VOOPOO Argus G4 mini Orange -',
+		name: 'VOOPOO Argus G4 mini Orange',
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Purple': {
-		name: 'VOOPOO Argus G4 mini Purple -',
+		name: 'VOOPOO Argus G4 mini Purple',
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Silver': {
-		name: 'VOOPOO Argus G4 mini Silver -',
+		name: 'VOOPOO Argus G4 mini Silver',
 		min_count: 0,
 	},
 	'VOOPOO Argus G4 mini Tarnish': {
-		name: 'VOOPOO Argus G4 mini Tarnish -',
+		name: 'VOOPOO Argus G4 mini Tarnish',
 		min_count: 0,
 	},
 	'VOOPOO Argus Multi-Ohm 3.5ml 0.7/1.0om': {
